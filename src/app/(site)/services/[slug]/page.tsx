@@ -14,7 +14,8 @@ import ContactSection from "@/components/ContactSection";
 import RelatedLinks from "@/components/RelatedLinks";
 import { getSettings, DEFAULT_SETTINGS } from "@/lib/settings";
 import { getServicePrices } from "@/lib/prices";
-import { SERVICE_TOPICS, postMatchesService } from "@/lib/serviceTopics";
+import { SERVICE_TOPICS, guidesForService } from "@/lib/serviceTopics";
+import { withServiceDefaults } from "@/lib/serviceDefaults";
 import { LIVE_POSTS } from "@/lib/posts";
 import { stripEmptyHeadings } from "@/lib/html";
 
@@ -32,8 +33,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const service = await db.service.findUnique({ where: { slug } });
-  if (!service) return {};
+  const found = await db.service.findUnique({ where: { slug } });
+  if (!found) return {};
+  const service = withServiceDefaults(found);
 
   const title = service.metaTitle ?? service.title;
   const description = service.metaDesc ?? service.description;
@@ -67,8 +69,9 @@ export default async function ServicePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const service = await db.service.findUnique({ where: { slug, published: true } });
-  if (!service) notFound();
+  const found = await db.service.findUnique({ where: { slug, published: true } });
+  if (!found) notFound();
+  const service = withServiceDefaults(found);
 
   let caseImages: string[] = [];
   if (service.caseImages) {
@@ -92,9 +95,7 @@ export default async function ServicePage({
   const s = { ...DEFAULT_SETTINGS, ...raw };
   const price = prices.get(service.title.trim().toLowerCase());
   const heading = /dubai/i.test(service.title) ? service.title : `${service.title} in Dubai`;
-  const guides = posts
-    .filter((p) => postMatchesService(service.slug, p))
-    .slice(0, 8)
+  const guides = guidesForService(service.slug, posts)
     .map((p) => ({ anchor: p.title, url: `/blog/${p.slug}` }));
   const topicName = SERVICE_TOPICS[service.slug] ? service.title : "Treatment";
 
@@ -124,7 +125,7 @@ export default async function ServicePage({
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 pt-8 text-[13px] text-white/35">
+          <nav className="flex items-center gap-2 pt-8 text-[13px] text-white/60">
             <Link href="/" className="hover:text-[#c9a84c] transition-colors">Home</Link>
             <span className="text-white/15">/</span>
             <Link href="/services" className="hover:text-[#c9a84c] transition-colors">Services</Link>
@@ -161,12 +162,12 @@ export default async function ServicePage({
               )}
 
               <div className="flex flex-wrap gap-3">
-                <Link
-                  href="/#book"
+                <a
+                  href="#book"
                   className="inline-flex items-center gap-2 border border-[#c9a84c] text-[#c9a84c] hover:bg-[#c9a84c]/10 px-8 py-3.5 rounded-full font-semibold text-sm transition-colors"
                 >
                   Book a Consultation
-                </Link>
+                </a>
                 <Link
                   href="/services"
                   className="inline-flex items-center gap-2 border border-[#c9a84c]/40 text-[#c9a84c]/70 hover:border-[#c9a84c] hover:text-[#c9a84c] px-8 py-3.5 rounded-full font-medium text-sm transition-colors"
@@ -224,7 +225,7 @@ export default async function ServicePage({
                 [&_strong]:text-white/80 [&_strong]:font-semibold
                 [&_a]:text-[#c9a84c] [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-[#b8943e]
                 [&_hr]:border-white/10 [&_hr]:my-8
-                [&_blockquote]:border-l-2 [&_blockquote]:border-[#c9a84c] [&_blockquote]:pl-4 [&_blockquote]:text-white/45 [&_blockquote]:italic [&_blockquote]:my-4
+                [&_blockquote]:border-l-2 [&_blockquote]:border-[#c9a84c] [&_blockquote]:pl-4 [&_blockquote]:text-white/60 [&_blockquote]:italic [&_blockquote]:my-4
                 overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_table]:my-6 [&_table]:text-[14px]
                 [&_th]:border [&_th]:border-white/10 [&_th]:bg-white/[0.03] [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:align-top [&_th]:font-semibold [&_th]:text-white/85
                 [&_td]:border [&_td]:border-white/10 [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_td]:text-white/55
@@ -311,7 +312,7 @@ export default async function ServicePage({
         </div>
       )}
 
-      <BeforeAfter />
+      <BeforeAfter service={service} />
 
       {/* FAQ */}
       {faqItems.length > 0 && <FAQ items={faqItems} />}

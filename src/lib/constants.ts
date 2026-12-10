@@ -3,7 +3,7 @@ export const SITE_URL =
 
 export const SITE_NAME = "Dr. Firas Zoghieb";
 export const SITE_DESCRIPTION =
-  "Transform your smile with Dr. Firas Zoghieb — Dubai's composite bonding specialist. Expert in Invisalign & veneers. Minimally invasive. Free consultation. Al Wasl, Dubai.";
+  "Cosmetic dentistry in Al Wasl, Dubai with Dr. Firas Zoghieb: composite bonding, Invisalign, veneers and teeth whitening. Book a free consultation.";
 export const SITE_LOCALE = "en_AE";
 
 // Dubai geo coordinates (Happiness St, Al Wasl)
@@ -12,6 +12,8 @@ export const GEO_LNG  = 55.2604608;
 export const GEO_REGION    = "AE-DU"; // ISO 3166-2
 export const GEO_PLACENAME = "Dubai, United Arab Emirates";
 export const GOOGLE_MAPS_CID = "13874945196486405235";
+// Must match the Google Business Profile listing name exactly (NAP consistency)
+export const GOOGLE_BUSINESS_NAME = "Dr. Firas | Composite Bonding - Dubai";
 
 // Appends the brand to a page title. Titles entered in the dashboard often
 // already end with a full or partial brand ("| Dr. Firas"), which is stripped

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 type Props = {
   phone: string;
@@ -12,6 +12,7 @@ type Props = {
 export default function ContactForm({ phone, email, address, googleBusinessUrl }: Props) {
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const id = useId();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -57,16 +58,6 @@ export default function ContactForm({ phone, email, address, googleBusinessUrl }
   return (
     <div className="contact-form-dark">
     <form onSubmit={handleSubmit} className="space-y-4">
-      {status === "success" && (
-        <div className="bg-green-900/30 border border-green-500/30 text-green-400 rounded-xl px-4 py-3 text-sm">
-          ✓ Message sent! We&apos;ll get back to you within 24 hours.
-        </div>
-      )}
-      {status === "error" && (
-        <div className="bg-red-900/30 border border-red-500/30 text-red-400 rounded-xl px-4 py-3 text-sm">
-          {errorMsg}
-        </div>
-      )}
 
       {/* Honeypot anti-spam: hidden from real users, bots fill it in */}
       <div aria-hidden="true" tabIndex={-1} style={{ position: "absolute", left: "-9999px", opacity: 0, pointerEvents: "none" }}>
@@ -85,26 +76,26 @@ export default function ContactForm({ phone, email, address, googleBusinessUrl }
 
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
-          <label className={labelClass}>Full Name <span className="text-[#c9a84c]">*</span></label>
-          <input type="text" name="name" required placeholder="Jane Smith" className={inputClass} />
+          <label htmlFor={`${id}-name`} className={labelClass}>Full Name <span className="text-[#c9a84c]">*</span></label>
+          <input id={`${id}-name`} type="text" name="name" autoComplete="name" required placeholder="Jane Smith" className={inputClass} />
         </div>
         <div>
-          <label className={labelClass}>Phone <span className="text-[#c9a84c]">*</span></label>
-          <input type="tel" name="phone" required placeholder="+971 50 000 0000" className={inputClass} />
+          <label htmlFor={`${id}-phone`} className={labelClass}>Phone <span className="text-[#c9a84c]">*</span></label>
+          <input id={`${id}-phone`} type="tel" name="phone" autoComplete="tel" required placeholder="+971 50 000 0000" className={inputClass} />
         </div>
       </div>
 
       <div>
-        <label className={labelClass}>Email <span className="text-[#c9a84c]">*</span></label>
-        <input type="email" name="email" required placeholder="jane@example.com" className={inputClass} />
+        <label htmlFor={`${id}-email`} className={labelClass}>Email (optional)</label>
+        <input id={`${id}-email`} type="email" name="email" autoComplete="email" placeholder="jane@example.com" className={inputClass} />
       </div>
 
       <div>
-        <label className={labelClass}>Message <span className="text-[#c9a84c]">*</span></label>
+        <label htmlFor={`${id}-message`} className={labelClass}>Message (optional)</label>
         <textarea
+          id={`${id}-message`}
           name="message"
           rows={4}
-          required
           placeholder="Tell us a little about what you're looking for…"
           className={`${inputClass} resize-none`}
         />
@@ -118,8 +109,19 @@ export default function ContactForm({ phone, email, address, googleBusinessUrl }
         {status === "sending" ? "Sending…" : "Send Message"}
       </button>
 
+      {status === "success" && (
+        <div role="status" className="bg-green-900/30 border border-green-500/30 text-green-400 rounded-xl px-4 py-3 text-sm">
+          ✓ Message sent! We&apos;ll get back to you within 24 hours.
+        </div>
+      )}
+      {status === "error" && (
+        <div role="alert" className="bg-red-900/30 border border-red-500/30 text-red-400 rounded-xl px-4 py-3 text-sm">
+          {errorMsg}
+        </div>
+      )}
+
       {/* Contact info below button */}
-      <div className="pt-2 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-white/40">
+      <div className="pt-2 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-white/60">
         {phone && (
           <a href={`tel:${phone}`} data-gtm-call="true" onClick={() => { (window as any).dataLayer = (window as any).dataLayer || []; (window as any).dataLayer.push({ event: 'call_click', click_location: 'contact_form' }); }} className="flex items-center gap-2 hover:text-white/70 transition-colors">
             <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

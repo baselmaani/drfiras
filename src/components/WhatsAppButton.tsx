@@ -77,7 +77,7 @@ export default function WhatsAppButton({ whatsappUrl, doctorName, heroImageUrl }
                   👋 Hi there! I&apos;m {doctorName}.<br />
                   How can I help with your smile today?
                 </p>
-                <p className="text-white/25 text-[10px] mt-1 text-right">Now</p>
+                <p className="text-white/60 text-[10px] mt-1 text-right">Now</p>
               </div>
             </div>
             <a

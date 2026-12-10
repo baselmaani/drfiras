@@ -4,11 +4,12 @@ import { SITE_URL, GOOGLE_MAPS_CID } from "@/lib/constants";
 import { getLiveGoogleReviews } from "@/lib/googlePlaces";
 import { getServicePrices } from "@/lib/prices";
 import { LIVE_POSTS } from "@/lib/posts";
+import { withServiceDefaults } from "@/lib/serviceDefaults";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [settings, prices, services, posts, cases] = await Promise.all([
+  const [settings, prices, dbServices, posts, cases] = await Promise.all([
     getSettings(),
     getServicePrices(),
     db.service.findMany({
@@ -28,6 +29,7 @@ export async function GET() {
       select: { title: true, treatment: true, description: true },
     }),
   ]);
+  const services = dbServices.map(withServiceDefaults);
 
   const live = settings.googlePlaceId ? await getLiveGoogleReviews(settings.googlePlaceId) : null;
   const reviewRating = live ? String(live.rating) : settings.googleRating;
@@ -175,7 +177,6 @@ export async function GET() {
   for (const s of services) {
     lines.push(`- ${s.title}: ${SITE_URL}/services/${s.slug}`);
   }
-  lines.push(`- Invisalign Dubai: ${SITE_URL}/services/invisalign-dubai`);
   lines.push(`- Blog: ${SITE_URL}/blog`);
   lines.push(`- Gallery: ${SITE_URL}/gallery`);
   lines.push(`- Contact: ${SITE_URL}/contact`);

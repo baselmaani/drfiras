@@ -52,6 +52,9 @@ export function DentistJsonLd({
     },
   ].filter(Boolean);
 
+  const amounts = (services ?? []).map((svc) => svc.price?.amount).filter((a): a is number => a != null);
+  const lowestPrice = amounts.length > 0 ? Math.min(...amounts) : null;
+
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -61,7 +64,7 @@ export function DentistJsonLd({
         name: `${doctorName} | Composite Bonding - Dubai`,
         description:
           description ??
-          `${doctorName} is a specialist ${specialty.toLowerCase()} in Dubai offering composite bonding, Invisalign, veneers, and smile makeovers.`,
+          `${doctorName} is a ${specialty.toLowerCase()} in Dubai offering composite bonding, Invisalign, veneers, and smile makeovers.`,
         url: SITE_URL,
         ...(phone && { telephone: phone }),
         ...(email && { email }),
@@ -81,7 +84,7 @@ export function DentistJsonLd({
         ...(image && { image }),
         ...(logo && { logo: { "@type": "ImageObject", url: logo } }),
         medicalSpecialty: "Dentistry",
-        priceRange: "$$$$",
+        ...(lowestPrice != null && { priceRange: `From AED ${lowestPrice}` }),
         currenciesAccepted: "AED",
         paymentAccepted: "Cash, Credit Card, Insurance",
         knowsLanguage: ["en", "ar"],
@@ -213,8 +216,8 @@ export function ServiceJsonLd({
       about: { "@id": `${url}#procedure` },
       mentions: { "@id": `${SITE_URL}/#dentist` },
       audience: { "@type": "Patient" },
-      reviewedBy: { "@id": `${SITE_URL}/#person` },
-      ...(updatedAt && { lastReviewed: updatedAt.toISOString().slice(0, 10) }),
+      // An edit is not a medical review, so no reviewedBy/lastReviewed here.
+      ...(updatedAt && { dateModified: updatedAt.toISOString() }),
       ...(image && { primaryImageOfPage: { "@type": "ImageObject", url: image } }),
       speakable: {
         "@type": "SpeakableSpecification",
@@ -229,7 +232,6 @@ export function ServiceJsonLd({
       description,
       url,
       ...(image && { image }),
-      procedureType: "https://schema.org/Noninvasive",
       followup: `Consultation with ${SITE_NAME}`,
       provider: { "@id": `${SITE_URL}/#dentist` },
       recognizingAuthority: { "@type": "Organization", name: "Dubai Health Authority" },
@@ -383,7 +385,7 @@ export function HomepageJsonLd({ description }: { description?: string } = {}) {
     name: `${SITE_NAME} | Cosmetic Dentist Dubai`,
     description:
       description ??
-      "Dr. Firas Zoghieb is a specialist cosmetic dentist in Dubai offering composite bonding, Invisalign, veneers, and complete smile makeovers.",
+      "Dr. Firas Zoghieb is a cosmetic dentist in Dubai offering composite bonding, Invisalign, veneers, and complete smile makeovers.",
     inLanguage: "en",
     isPartOf: { "@id": `${SITE_URL}/#website` },
     about: { "@id": `${SITE_URL}/#dentist` },

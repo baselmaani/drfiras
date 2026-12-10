@@ -51,7 +51,7 @@ export default async function AtAGlance() {
                 </svg>
               </div>
               <div>
-                <p className="text-[10px] text-white/30 uppercase tracking-widest font-medium mb-0.5">
+                <p className="text-[10px] text-white/60 uppercase tracking-widest font-medium mb-0.5">
                   {item.label}
                 </p>
                 <p className="text-white/75 font-semibold text-sm">{item.value}</p>

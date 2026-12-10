@@ -119,7 +119,7 @@ export default function FAQ({ items }: { items?: FAQItem[] }) {
               </button>
 
               <div
-                className={`px-6 pb-5 text-white/45 text-[15px] leading-relaxed border-t border-[#1e1e1e] pt-4 ${
+                className={`px-6 pb-5 text-white/60 text-[15px] leading-relaxed border-t border-[#1e1e1e] pt-4 ${
                   openIndex === index ? "" : "hidden"
                 }`}
                 data-speakable

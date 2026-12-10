@@ -37,7 +37,7 @@ export default async function AuthorBox({ reviewedAt }: { reviewedAt?: Date | nu
             {s.doctorName}
           </Link>
           <p className="text-sm text-white/60">{s.specialty} in Dubai</p>
-          {credentials && <p className="text-sm text-white/45 mt-0.5">{credentials}</p>}
+          {credentials && <p className="text-sm text-white/60 mt-0.5">{credentials}</p>}
           {bio && <p className="text-[15px] text-white/55 leading-relaxed mt-3">{bio}</p>}
           <div className="flex flex-wrap gap-x-5 gap-y-1 mt-4 text-sm">
             <Link href="/about" className="text-[#c9a84c] hover:text-[#e2c264] font-medium transition-colors">

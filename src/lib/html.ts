@@ -20,3 +20,10 @@ export function usableImage(url: string | null | undefined): string | null {
     return null;
   }
 }
+
+// Favicons are uploaded at full size (the first was 870 KB), so serve them
+// resized through Next's image optimizer. Widths must be ones it allows.
+export function iconUrl(url: string, width: 96 | 256): string {
+  if (!url.startsWith("https:") || !usableImage(url) || /\.(ico|svg)(\?|$)/i.test(url)) return url;
+  return `/_next/image?url=${encodeURIComponent(url)}&w=${width}&q=75`;
+}

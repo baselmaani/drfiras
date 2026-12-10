@@ -40,7 +40,7 @@ export default async function Expertise() {
           >
             Areas of Expertise
           </h2>
-          <p className="text-white/40 max-w-xl mx-auto text-[15px] leading-relaxed">
+          <p className="text-white/60 max-w-xl mx-auto text-[15px] leading-relaxed">
             Dr. Firas Zoghieb offers a full range of cosmetic and restorative dental
             treatments tailored to help you achieve the smile you deserve.
           </p>
@@ -61,7 +61,7 @@ export default async function Expertise() {
                 >
                   {t.title}
                 </h3>
-                <p className="text-white/40 text-sm leading-relaxed">{t.description}</p>
+                <p className="text-white/60 text-sm leading-relaxed">{t.description}</p>
                 {t.slug && (
                   <span className="inline-block mt-3 text-[#c9a84c] text-xs font-medium">
                     Learn more →

@@ -137,7 +137,7 @@ export default async function GoogleReviews() {
                   ))}
                 </div>
               </div>
-              <p className="text-sm text-white/35 mt-0.5">
+              <p className="text-sm text-white/60 mt-0.5">
                 {reviewCount} Google reviews
                 {isLive && <span className="text-[#34A853]"> · Live</span>}
               </p>
@@ -157,7 +157,7 @@ export default async function GoogleReviews() {
                     <StarRating rating={review.rating} />
                     {isLive && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#c9a84c] bg-[#c9a84c]/10 border border-[#c9a84c]/20 px-1.5 py-0.5 rounded-full">
-                        ✓ Verified
+                        Google review
                       </span>
                     )}
                   </div>
@@ -208,7 +208,7 @@ export default async function GoogleReviews() {
                 <ReviewText text={review.text} />
 
                 {/* Date */}
-                <p className="relative text-xs text-white/25">{review.date}</p>
+                <p className="relative text-xs text-white/60">{review.date}</p>
               </div>
             );
 

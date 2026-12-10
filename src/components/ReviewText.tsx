@@ -22,7 +22,7 @@ export function ReviewText({ text }: { text: string }) {
     <div className="relative flex-1">
       <p
         ref={ref}
-        className={`text-white/45 text-sm leading-relaxed ${expanded ? "" : "line-clamp-5"}`}
+        className={`text-white/60 text-sm leading-relaxed ${expanded ? "" : "line-clamp-5"}`}
       >
         &ldquo;{text}&rdquo;
       </p>
