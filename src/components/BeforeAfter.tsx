@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { db } from "@/lib/db";
 import { getSettings, DEFAULT_SETTINGS } from "@/lib/settings";
+import { mentionsService } from "@/lib/serviceTopics";
 
 const FALLBACK = [
   { id: 1, title: "Composite Bonding", treatment: "Composite Bonding", beforeImage: null },
@@ -42,7 +43,7 @@ function BeforeAfterCard({ title, treatment, beforeImage }: {
         {/* Most cards use the treatment name as their title; printing it twice
             only repeats the keyword (it was ~12 extra mentions per page). */}
         {treatment.trim().toLowerCase() !== title.trim().toLowerCase() && (
-          <p className="text-xs text-white/30 mt-0.5">{treatment}</p>
+          <p className="text-xs text-white/60 mt-0.5">{treatment}</p>
         )}
       </div>
     </div>
@@ -51,7 +52,9 @@ function BeforeAfterCard({ title, treatment, beforeImage }: {
 
 type BAItem = { id: number; title: string; treatment: string; beforeImage: string | null };
 
-export default async function BeforeAfter() {
+// With a service, shows only that treatment's cases (and nothing when there are
+// none), so a veneers page never carries composite bonding photos and headings.
+export default async function BeforeAfter({ service }: { service?: { slug: string; title: string } }) {
   const raw = await getSettings();
   const s = { ...DEFAULT_SETTINGS, ...raw };
 
@@ -60,12 +63,17 @@ export default async function BeforeAfter() {
     const dbItems = await db.beforeAfter.findMany({
       where: { published: true },
       orderBy: { order: "asc" },
-      take: 6,
+      ...(!service && { take: 6 }),
       select: { id: true, title: true, treatment: true, beforeImage: true },
     });
     items = dbItems.length > 0 ? dbItems : FALLBACK;
   } catch {
     items = FALLBACK;
+  }
+
+  if (service) {
+    items = items.filter((i) => i.beforeImage && mentionsService(service.slug, `${i.treatment} ${i.title}`)).slice(0, 6);
+    if (items.length === 0) return null;
   }
 
   return (
@@ -79,10 +87,10 @@ export default async function BeforeAfter() {
             className="text-3xl md:text-4xl font-bold text-white mb-4"
             style={{ fontFamily: "var(--font-playfair)" }}
           >
-            {s.beforeAfterHeading}
+            {service ? `${service.title} Before & After` : s.beforeAfterHeading}
           </h2>
-          <p className="text-white/40 max-w-xl mx-auto text-[15px] leading-relaxed">
-            {s.beforeAfterDesc}
+          <p className="text-white/60 max-w-xl mx-auto text-[15px] leading-relaxed">
+            {service ? `Cases treated by ${s.doctorName}. Results vary from patient to patient.` : s.beforeAfterDesc}
           </p>
         </div>
 

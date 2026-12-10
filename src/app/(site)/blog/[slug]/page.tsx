@@ -13,7 +13,7 @@ import FAQ from "@/components/FAQ";
 import RelatedLinks from "@/components/RelatedLinks";
 import AuthorBox from "@/components/AuthorBox";
 import { parseInternalLinks } from "@/lib/internalLinks";
-import { serviceForPost } from "@/lib/serviceTopics";
+import { relatedPosts, serviceForPost } from "@/lib/serviceTopics";
 import { getSettings, DEFAULT_SETTINGS } from "@/lib/settings";
 import { LIVE_POSTS } from "@/lib/posts";
 import { stripEmptyHeadings, usableImage } from "@/lib/html";
@@ -93,6 +93,11 @@ export default async function BlogPostPage({
   if (service && !internalLinks.some((l) => l.url === service.url)) {
     internalLinks.unshift({ anchor: service.anchor, url: service.url });
   }
+  const livePosts = await db.post.findMany({ where: LIVE_POSTS, select: { slug: true, title: true } });
+  for (const p of relatedPosts(post, livePosts)) {
+    const url = `/blog/${p.slug}`;
+    if (!internalLinks.some((l) => l.url === url)) internalLinks.push({ anchor: p.title, url });
+  }
   const formatDate = (d: Date) =>
     new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
@@ -118,7 +123,7 @@ export default async function BlogPostPage({
             {/* Title column — first in DOM so it renders above image on mobile */}
             <div className={`w-full ${coverImage ? "lg:w-1/2 lg:order-2" : "max-w-3xl mx-auto text-center"} flex flex-col justify-center`}>
               {post.publishedAt && (
-                <time className="text-xs text-white/40 uppercase tracking-widest mb-4 block">
+                <time className="text-xs text-white/60 uppercase tracking-widest mb-4 block">
                   {formatDate(post.publishedAt)}
                 </time>
               )}
@@ -132,7 +137,7 @@ export default async function BlogPostPage({
               {post.excerpt && (
                 <p data-speakable className="text-lg text-white/55 leading-relaxed">{post.excerpt}</p>
               )}
-              <p className="mt-6 text-sm text-white/45">
+              <p className="mt-6 text-sm text-white/60">
                 Written by{" "}
                 <Link href="/about" className="text-white/75 hover:text-[#c9a84c] font-medium transition-colors">
                   {SITE_NAME}
@@ -180,12 +185,12 @@ export default async function BlogPostPage({
             </Link>
           )}
           <div
-            className="[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-8 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-white/90 [&_h3]:mt-6 [&_h3]:mb-2 [&_p]:text-white/55 [&_p]:text-[16px] [&_p]:leading-relaxed [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_li]:text-white/55 [&_li]:mb-1 [&_strong]:text-white/80 [&_strong]:font-semibold [&_a]:text-[#c9a84c] [&_a]:font-medium [&_a]:underline [&_a]:decoration-[#c9a84c]/40 [&_a]:underline-offset-4 [&_a]:transition-colors [&_a:hover]:text-[#e2c264] [&_a:hover]:decoration-[#e2c264] [&_blockquote]:border-l-4 [&_blockquote]:border-[#c9a84c] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-white/45 [&_hr]:border-white/10 [&_hr]:my-8 overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_table]:my-6 [&_table]:text-[15px] [&_th]:border [&_th]:border-white/10 [&_th]:bg-white/[0.03] [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:align-top [&_th]:font-semibold [&_th]:text-white/85 [&_td]:border [&_td]:border-white/10 [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_td]:text-white/55 [&_th_p]:mb-0 [&_td_p]:mb-0"
+            className="[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-8 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-white/90 [&_h3]:mt-6 [&_h3]:mb-2 [&_p]:text-white/55 [&_p]:text-[16px] [&_p]:leading-relaxed [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_li]:text-white/55 [&_li]:mb-1 [&_strong]:text-white/80 [&_strong]:font-semibold [&_a]:text-[#c9a84c] [&_a]:font-medium [&_a]:underline [&_a]:decoration-[#c9a84c]/40 [&_a]:underline-offset-4 [&_a]:transition-colors [&_a:hover]:text-[#e2c264] [&_a:hover]:decoration-[#e2c264] [&_blockquote]:border-l-4 [&_blockquote]:border-[#c9a84c] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-white/60 [&_hr]:border-white/10 [&_hr]:my-8 overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_table]:my-6 [&_table]:text-[15px] [&_th]:border [&_th]:border-white/10 [&_th]:bg-white/[0.03] [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:align-top [&_th]:font-semibold [&_th]:text-white/85 [&_td]:border [&_td]:border-white/10 [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_td]:text-white/55 [&_th_p]:mb-0 [&_td_p]:mb-0"
             dangerouslySetInnerHTML={{ __html: stripEmptyHeadings(post.content) }}
           />
 
           <AuthorBox reviewedAt={post.reviewedAt} />
-          <p className="mt-6 text-xs text-white/35 leading-relaxed">
+          <p className="mt-6 text-xs text-white/60 leading-relaxed">
             This article is for general information and is not a substitute for a personal dental consultation.
           </p>
 

@@ -15,7 +15,7 @@ type ServiceGroup = { service: Service; subcats: SubcatGroup[] };
 export default function GalleryGrid({ grouped }: { grouped: ServiceGroup[] }) {
   if (grouped.length === 0) {
     return (
-      <p className="text-center text-white/30 py-20">No images yet.</p>
+      <p className="text-center text-white/60 py-20">No images yet.</p>
     );
   }
 

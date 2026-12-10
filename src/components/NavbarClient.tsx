@@ -240,7 +240,7 @@ export default function NavbarClient({ phone, whatsapp, instagram, tiktok, logoU
                   key={child.id}
                   href={child.href}
                   onClick={() => setOpen(false)}
-                  className="block pl-5 text-white/40 hover:text-[#c9a84c] text-sm transition-colors tracking-wide py-2 border-b border-white/[0.03]"
+                  className="block pl-5 text-white/60 hover:text-[#c9a84c] text-sm transition-colors tracking-wide py-2 border-b border-white/[0.03]"
                 >
                   ↳ {child.label}
                 </Link>
@@ -248,6 +248,14 @@ export default function NavbarClient({ phone, whatsapp, instagram, tiktok, logoU
             </div>
           ))}
           <div className="flex flex-col gap-3 pt-4">
+            <Link
+              href="/contact"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-center gap-2 bg-[#c9a84c] text-[#0d0d0d] text-sm font-semibold px-5 py-3 rounded-full hover:bg-[#e2c264] transition-colors"
+            >
+              <CalendarIcon />
+              Book Now
+            </Link>
             {phoneHref && (
               <a href={phoneHref} data-gtm-call="true" onClick={() => { (window as any).dataLayer = (window as any).dataLayer || []; (window as any).dataLayer.push({ event: 'call_click', click_location: 'navbar_mobile' }); }} className="flex items-center justify-center gap-2 border border-[#c9a84c]/45 text-[#c9a84c] text-[12px] font-medium px-5 py-2 rounded-full hover:bg-[#c9a84c]/10 hover:border-[#c9a84c]/80 transition-all duration-200 tracking-wide">
                 <PhoneIcon />

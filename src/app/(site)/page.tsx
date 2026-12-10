@@ -11,14 +11,13 @@ import BeforeAfter from "@/components/BeforeAfter";
 import GoogleReviews from "@/components/GoogleReviews";
 import ContactSection from "@/components/ContactSection";
 import FAQSection from "@/components/FAQSection";
-import Footer from "@/components/Footer";
 import { FAQJsonLd, HomepageJsonLd } from "@/components/JsonLd";
 
 export async function generateMetadata(): Promise<Metadata> {
   const raw = await getSettings();
   const s = { ...DEFAULT_SETTINGS, ...raw };
   const title = s.seoHomeTitle || `${s.doctorName} | Composite Bonding & Cosmetic Dentist Dubai`;
-  const description = s.seoHomeDesc || `Transform your smile with ${s.doctorName} — Dubai’s composite bonding specialist. Invisalign & veneers. Minimally invasive. Free consultation.`;
+  const description = s.seoHomeDesc || `Cosmetic dentistry in Al Wasl, Dubai with ${s.doctorName}: composite bonding, Invisalign, veneers and whitening. Book a free consultation.`;
   return {
     title: { absolute: title },
     description,

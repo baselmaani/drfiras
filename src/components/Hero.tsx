@@ -78,7 +78,7 @@ export default async function Hero() {
             <p className="text-white font-semibold text-base mb-1" style={{ fontFamily: "var(--font-playfair)" }}>
               {s.footerCtaTitle}
             </p>
-            <p className="text-white/40 text-[13px] leading-relaxed">
+            <p className="text-white/60 text-[13px] leading-relaxed">
               {s.footerCtaDesc}
             </p>
           </Link>
@@ -124,7 +124,7 @@ export default async function Hero() {
         <div className="order-1 md:order-2 flex justify-center md:justify-end">
           <div className="relative">
             {/* Outermost ambient ring */}
-            <div className="absolute inset-[-24px] rounded-full border border-[#c9a84c]/06 pointer-events-none" />
+            <div className="absolute inset-[-24px] rounded-full border border-[#c9a84c]/[0.06] pointer-events-none" />
             {/* Outer ring */}
             <div className="absolute inset-[-12px] rounded-full border border-[#c9a84c]/12 pointer-events-none" />
             {/* Inner ring */}

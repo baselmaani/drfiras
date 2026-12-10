@@ -7,6 +7,7 @@ import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, SITE_LOCALE, GEO_LAT, GEO_LNG, G
 import { getSettings, DEFAULT_SETTINGS } from "@/lib/settings";
 import { db } from "@/lib/db";
 import { getServicePrices } from "@/lib/prices";
+import { iconUrl } from "@/lib/html";
 
 const playfair = Playfair_Display({
   variable: "--font-playfair",
@@ -106,9 +107,9 @@ export default async function RootLayout({
         <meta property="place:location:longitude" content={String(GEO_LNG)} />
         {s.faviconUrl && (
           <>
-            <link rel="icon" href={s.faviconUrl} />
-            <link rel="shortcut icon" href={s.faviconUrl} />
-            <link rel="apple-touch-icon" href={s.faviconUrl} />
+            <link rel="icon" href={iconUrl(s.faviconUrl, 96)} />
+            <link rel="shortcut icon" href={iconUrl(s.faviconUrl, 96)} />
+            <link rel="apple-touch-icon" href={iconUrl(s.faviconUrl, 256)} />
           </>
         )}
       </head>

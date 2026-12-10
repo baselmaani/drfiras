@@ -65,7 +65,7 @@ export default async function ServicesPage() {
             >
               Our Services
             </h1>
-            <p className="text-white/40 text-[15px] leading-relaxed">
+            <p className="text-white/60 text-[15px] leading-relaxed">
               From subtle enhancements to complete smile makeovers — discover how Dr. Firas can transform your smile.
             </p>
           </div>

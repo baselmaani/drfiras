@@ -4,11 +4,12 @@ import { SITE_URL, GOOGLE_MAPS_CID } from "@/lib/constants";
 import { getLiveGoogleReviews } from "@/lib/googlePlaces";
 import { getServicePrices } from "@/lib/prices";
 import { LIVE_POSTS } from "@/lib/posts";
+import { withServiceDefaults } from "@/lib/serviceDefaults";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [settings, prices, services, posts] = await Promise.all([
+  const [settings, prices, dbServices, posts] = await Promise.all([
     getSettings(),
     getServicePrices(),
     db.service.findMany({
@@ -37,6 +38,7 @@ export async function GET() {
       },
     }),
   ]);
+  const services = dbServices.map(withServiceDefaults);
 
   const doctorName = settings.doctorName ?? "Dr. Firas Zoghieb";
   const specialty  = settings.specialty  ?? "Cosmetic Dentist";
@@ -68,7 +70,7 @@ export async function GET() {
   lines.push(`- Hours: Tuesday–Sunday, 11:00–20:00 (closed Monday)`);
   if (GOOGLE_MAPS_CID) lines.push(`- Google Maps: https://maps.google.com/?cid=${GOOGLE_MAPS_CID}`);
   if (reviewRating && reviewCount)
-    lines.push(`- Google rating: ${reviewRating}/5 (${reviewCount} verified reviews)`);
+    lines.push(`- Google rating: ${reviewRating}/5 (${reviewCount} reviews)`);
   lines.push("");
 
   // ── E-E-A-T Credentials ──────────────────────────────────────────────────────
@@ -181,7 +183,6 @@ export async function GET() {
   lines.push(`- ${SITE_URL}/about`);
   lines.push(`- ${SITE_URL}/services`);
   for (const s of services) lines.push(`- ${SITE_URL}/services/${s.slug}`);
-  lines.push(`- ${SITE_URL}/services/invisalign-dubai`);
   lines.push(`- ${SITE_URL}/blog`);
   for (const p of posts) lines.push(`- ${SITE_URL}/blog/${p.slug}`);
   lines.push(`- ${SITE_URL}/gallery`);

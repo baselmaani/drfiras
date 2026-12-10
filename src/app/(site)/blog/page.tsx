@@ -92,7 +92,7 @@ export default async function BlogPage() {
         <section className="py-16">
           <div className="max-w-5xl mx-auto px-4 sm:px-6">
             {posts.length === 0 ? (
-              <p className="text-white/40 text-center py-20">No posts published yet. Check back soon.</p>
+              <p className="text-white/60 text-center py-20">No posts published yet. Check back soon.</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {posts.map((post) => (
@@ -110,7 +110,7 @@ export default async function BlogPage() {
                     )}
                     <div className="p-5 flex flex-col flex-1">
                       {post.publishedAt && (
-                        <time className="text-xs text-white/35 uppercase tracking-wide">
+                        <time className="text-xs text-white/60 uppercase tracking-wide">
                           {new Date(post.publishedAt).toLocaleDateString("en-GB", {
                             day: "numeric",
                             month: "long",
@@ -125,7 +125,7 @@ export default async function BlogPage() {
                         <Link href={`/blog/${post.slug}`}>{post.title}</Link>
                       </h2>
                       {post.excerpt && (
-                        <p className="text-white/45 text-sm line-clamp-3 leading-relaxed flex-1">{post.excerpt}</p>
+                        <p className="text-white/60 text-sm line-clamp-3 leading-relaxed flex-1">{post.excerpt}</p>
                       )}
                     </div>
                   </article>

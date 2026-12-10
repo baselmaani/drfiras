@@ -42,7 +42,7 @@ export default async function ServicesGrid({ showHeading = true }: { showHeading
             >
               {s.servicesHeading}
             </h2>
-            <p className="text-white/40 max-w-xl mx-auto text-[15px] leading-relaxed">
+            <p className="text-white/60 max-w-xl mx-auto text-[15px] leading-relaxed">
               {s.servicesDesc}
             </p>
           </div>

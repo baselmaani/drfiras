@@ -1,10 +1,17 @@
 import Link from "next/link";
 import Image from "next/image";
+import { db } from "@/lib/db";
 import { getSettings, DEFAULT_SETTINGS } from "@/lib/settings";
+import { GOOGLE_BUSINESS_NAME, GOOGLE_MAPS_CID } from "@/lib/constants";
 
 export default async function Footer() {
   const raw = await getSettings();
   const s = { ...DEFAULT_SETTINGS, ...raw };
+  const services = await db.service.findMany({
+    where: { published: true },
+    orderBy: { order: "asc" },
+    select: { title: true, slug: true },
+  });
 
   const phone = s.phone || "";
   const email = s.email || "";
@@ -20,12 +27,12 @@ export default async function Footer() {
   const footerCtaBtn2Text = s.footerCtaBtn2Text || "WhatsApp Us";
   const footerHours = s.footerHours || "";
   const footerTagline = s.footerTagline || "";
-  const googleBusinessUrl = s.googleBusinessUrl || "";
+  const googleBusinessUrl = s.googleBusinessUrl || `https://maps.google.com/?cid=${GOOGLE_MAPS_CID}`;
 
   return (
     <footer id="contact" className="bg-[#080808] text-white">
       {/* Main Footer */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid md:grid-cols-3 gap-8 md:gap-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12">
         {/* Brand */}
         <div>
           <div className="flex items-center gap-3 mb-4">
@@ -101,6 +108,31 @@ export default async function Footer() {
           </div>
         </div>
 
+        {/* Treatments — "in Dubai" is dropped so the links don't repeat it on every page */}
+        {services.length > 0 && (
+          <div>
+            <h4
+              className="font-bold text-white text-base mb-5"
+              style={{ fontFamily: "var(--font-playfair)" }}
+            >
+              Treatments
+            </h4>
+            <ul className="space-y-3 text-sm text-white/60">
+              {services.map((svc) => (
+                <li key={svc.slug}>
+                  <Link
+                    href={`/services/${svc.slug}`}
+                    className="hover:text-white transition-colors flex items-center gap-2"
+                  >
+                    <span className="text-[#c9a84c]">›</span>
+                    {svc.title.replace(/\s+in Dubai$/i, "")}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Quick Links */}
         <div>
           <h4
@@ -138,17 +170,17 @@ export default async function Footer() {
           >
             Contact
           </h4>
+          <address className="not-italic">
           <ul className="space-y-4 text-sm text-white/60">
             <li className="flex items-start gap-3">
               <svg className="w-4 h-4 text-[#c9a84c] mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              {googleBusinessUrl ? (
-                <a href={googleBusinessUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">{address || "Dubai"}</a>
-              ) : (
-                <span>{address || "Dubai"}</span>
-              )}
+              <a href={googleBusinessUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                <span className="block font-semibold text-white mb-1">{GOOGLE_BUSINESS_NAME}</span>
+                <span className="block">{address || "Dubai"}</span>
+              </a>
             </li>
             <li className="flex items-center gap-3">
               <svg className="w-4 h-4 text-[#c9a84c] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -177,11 +209,12 @@ export default async function Footer() {
               <span>{footerHours}</span>
             </li>
           </ul>
+          </address>
         </div>
       </div>
 
       {/* Bottom Bar */}
-      <div className="border-t border-white/10 py-5 px-6 text-center text-white/40 text-xs">
+      <div className="border-t border-white/10 py-5 px-6 text-center text-white/60 text-xs">
         <p>© {new Date().getFullYear()} Dr. Firas Zoghieb. All rights reserved.</p>
       </div>
     </footer>

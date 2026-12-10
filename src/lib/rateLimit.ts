@@ -15,6 +15,10 @@ export function rateLimit(key: string, limit: number, windowSeconds: number, now
   return entry.count <= limit;
 }
 
+export function headersIp(headers: { get(name: string): string | null }): string {
+  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || "unknown";
+}
+
 export function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+  return headersIp(request.headers);
 }
