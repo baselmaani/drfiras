@@ -5,7 +5,7 @@ import { BLOG_REDIRECTS } from "@/lib/blogRedirects";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { describeFields, ENTITIES, ENTITY_KEYS, entityDef, findRecord, type EntityDef } from "./entities";
 import { ToolError } from "./errors";
-import { deleteMediaFile, listFolders, listMedia, mediaUsage, updateMediaFile, uploadFromUrl } from "./media";
+import { deleteMediaFile, listFolders, listMedia, mediaUsage, updateMediaFile, UPLOAD_TYPES, uploadFromBase64, uploadFromFile, uploadFromUrl } from "./media";
 import { MCP_SCOPE } from "./oauth";
 import { readSettings, SETTING_GROUPS, settingsGuide } from "./settings";
 import {
@@ -43,7 +43,17 @@ const RULES = [
   "Avoid keyword cannibalisation: before writing a new post, list existing posts and services on the topic and update or link to them instead of duplicating.",
   "New posts and services go live immediately unless you pass published: false. Tell the user the live URL after creating or changing something.",
   "Deleting needs `confirm` set to the record's slug/title/name. Every change is recorded; list_revisions + restore_revision undo it.",
+  "Uploading an image only adds it to the media library. Put it on a page only when the user asked for that, and only on the page they named.",
 ];
+
+const IMAGE_WORKFLOW = {
+  step1:
+    "Upload: upload_media_file for an image attached or generated in the chat (preferred, up to 10 MB); upload_media_base64 for a small image you hold as base64; upload_media_from_url for a public https image.",
+  step2: "Take `url` from the result. It is permanent. The image is in the media library but not on any page yet.",
+  step3:
+    'Assign: update_content { type: "service", id: "<slug>", fields: { heroImage: url, ogImage: url } }. heroImage shows on the page, ogImage is the social sharing image. Posts use coverImage and ogImage.',
+  manage: "list_media finds existing images; update_media renames or moves them; delete_media removes unused ones.",
+};
 
 const reply = (result: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] });
 
@@ -62,7 +72,7 @@ export function registerTools(server: McpServer) {
   /** Annotations drive ChatGPT's and Claude's confirmation prompts; the server enforces its own rules regardless. */
   const tool = <S extends z.ZodObject>(
     name: string,
-    def: { title: string; description: string; input: S; access: Access; external?: boolean },
+    def: { title: string; description: string; input: S; access: Access; external?: boolean; meta?: Record<string, unknown> },
     run: (args: z.output<S>, actor: Actor) => Promise<unknown>
   ) => {
     if (def.access !== "read") mutatingTools.add(name);
@@ -77,7 +87,7 @@ export function registerTools(server: McpServer) {
           destructiveHint: def.access === "destructive",
           openWorldHint: def.external ?? false,
         },
-        _meta: { securitySchemes: [{ type: "oauth2", scopes: [MCP_SCOPE] }] },
+        _meta: { securitySchemes: [{ type: "oauth2", scopes: [MCP_SCOPE] }], ...def.meta },
       } as never,
       (async (args: z.output<S>, ctx: ToolContext) => {
         const auth = ctx.http?.authInfo;
@@ -106,7 +116,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Get site overview",
       description:
-        "Read this first: the editing rules, every content type with its writable fields and record counts, and the editable settings groups.",
+        "Read this first: the editing rules, every content type with its writable fields and record counts, the editable settings groups, and how to upload an image and put it on a page.",
       input: z.object({}),
       access: "read",
     },
@@ -134,7 +144,7 @@ export function registerTools(server: McpServer) {
           })
         ),
         settings: settingsGuide(),
-        media: "list_media / upload_media_from_url / update_media / delete_media. Use the file's url in image fields.",
+        images: IMAGE_WORKFLOW,
         retiredBlogSlugs: Object.keys(RETIRED).length,
       };
     }
@@ -353,6 +363,49 @@ export function registerTools(server: McpServer) {
       external: true,
     },
     async (args, actor) => uploadFromUrl(actor, args)
+  );
+
+  tool(
+    "upload_media_file",
+    {
+      title: "Upload image from chat",
+      description:
+        "Save an image attached or generated in this chat (JPEG, PNG, WebP, AVIF, max 10 MB) to the site's media library. Returns its id and permanent url. Doesn't put it on any page: pass the url to update_content for that (e.g. a service's heroImage and ogImage).",
+      input: z.object({
+        // The shape ChatGPT fills in for the fields listed in openai/fileParams below.
+        file: z
+          .object({
+            download_url: z.string().url().max(8000),
+            file_id: z.string().max(500),
+            mime_type: z.string().max(200).optional(),
+            file_name: z.string().max(500).optional(),
+          })
+          .describe("The image file from the chat"),
+        name: z.string().max(120).optional().describe("Descriptive file name, e.g. porcelain-veneers-dubai"),
+        folderId: z.number().int().positive().nullable().optional().describe("From list_media_folders; null or left out = root"),
+      }),
+      access: "write",
+      external: true,
+      meta: { "openai/fileParams": ["file"] },
+    },
+    async (args, actor) => uploadFromFile(actor, args)
+  );
+
+  tool(
+    "upload_media_base64",
+    {
+      title: "Upload image as base64",
+      description:
+        "Save an image sent as base64 (JPEG, PNG, WebP, AVIF) to the site's media library. Returns its id and permanent url. For small images: the limit is 10 MB, but the host refuses requests over 4.5 MB (an image of about 3.3 MB). Prefer upload_media_file for images in the chat. Doesn't put it on any page: pass the url to update_content for that (e.g. a service's heroImage and ogImage).",
+      input: z.object({
+        name: z.string().min(1).max(120).describe("Descriptive file name, e.g. porcelain-veneers-dubai"),
+        mimeType: z.enum(UPLOAD_TYPES).describe("Must match the actual image"),
+        base64: z.string().min(1).describe("The complete file as standard base64, or a data URL (data:image/png;base64,…) of the same type"),
+        folderId: z.number().int().positive().nullable().optional().describe("From list_media_folders; null or left out = root"),
+      }),
+      access: "write",
+    },
+    async (args, actor) => uploadFromBase64(actor, args)
   );
 
   tool(

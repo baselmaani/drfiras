@@ -34,10 +34,43 @@ You'll be sent to the dashboard. Sign in with the dashboard password, then click
 | `reorder_content` | Set the display order |
 | `get_settings` / `update_settings` | Page text (hero, about, footer, section headings), contact details, FAQs, page SEO, Google reviews, Instagram |
 | `list_media` / `list_media_folders` / `get_media_usage` | Browse the media library |
+| `upload_media_file` | Save an image attached or generated in the chat to Vercel Blob and the media library |
+| `upload_media_base64` | The same for an image sent as base64 text (small images) |
 | `upload_media_from_url` | Copy a public https image into Vercel Blob and the media library |
 | `update_media` / `delete_media` | Rename or move a file, or delete it (refused while the file is still used) |
 | `list_revisions` / `restore_revision` | Change history, with undo and redo |
 | `audit_content_seo` | Meta title and description gaps, duplicate titles, missing FAQs, links or reviews |
+
+## Adding an image to a page
+
+Uploading only adds the image to the media library. Putting it on a page is a separate step.
+
+1. **Upload.** Pick the tool by where the image is:
+   - In the chat: `upload_media_file`. ChatGPT fills in `file` with a temporary download link (`openai/fileParams`) and the server fetches it.
+   - Held as base64: `upload_media_base64`:
+     ```json
+     {
+       "name": "porcelain-veneers-dubai",
+       "mimeType": "image/webp",
+       "base64": "UklGR…",
+       "folderId": null
+     }
+     ```
+     `base64` can also be a data URL of the same type. `folderId` is optional.
+   - Already public on the web: `upload_media_from_url`.
+2. **Take the `url`** from the result (the two direct tools return `id`, `url`, `name`, `mimeType`, `size` and `folderId`).
+3. **Assign it** with `update_content`:
+   ```json
+   {
+     "type": "service",
+     "id": "porcelain-veneers-dubai",
+     "fields": { "heroImage": "<url>", "ogImage": "<url>" }
+   }
+   ```
+
+Limits: JPEG, PNG, WebP or AVIF (`upload_media_from_url` also takes GIF), up to 10 MB. The direct tools also refuse images over 50 megapixels. Vercel refuses request bodies over 4.5 MB before they reach the site, so `upload_media_base64` really stops at an image of about 3.3 MB. `upload_media_file` doesn't have that problem.
+
+After a deploy that adds tools, open the connector in ChatGPT's settings and refresh it, or the new tools won't show up.
 
 ## Safety
 
@@ -46,6 +79,7 @@ You'll be sent to the dashboard. Sign in with the dashboard password, then click
 - SMTP (mail) settings can't be read or written. Settings keys are allowlisted.
 - HTML with scripts, iframes, inline event handlers or `javascript:` links is rejected.
 - Image downloads are https only, private and internal network addresses are blocked on every redirect, and files are limited to 10 MB.
+- Directly uploaded images are fully decoded before they are stored. A wrong type, damaged file or invalid base64 is refused.
 - Each change saves a before/after snapshot in `McpAuditLog`. **Dashboard → AI connections → Undo** reverts it. A deleted media file can't be restored, because its file is removed from storage.
 - Set `MCP_ENABLED` to anything other than `true` to switch the connector off: every endpoint then returns 404.
 
