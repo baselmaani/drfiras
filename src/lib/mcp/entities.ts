@@ -42,7 +42,7 @@ const slug = z
 const text = (max: number) => z.string().max(max);
 const optionalText = (max: number) => z.string().max(max).nullable().optional();
 const html = z.string().max(200_000).describe("HTML (h2/h3/p/ul/ol/li/strong/em/a/blockquote/table). No h1, no scripts.");
-const imageUrl = z.string().trim().max(2000).describe("Image URL (use list_media or upload_media_from_url to get one)");
+const imageUrl = z.string().trim().max(2000).describe("Image URL (from list_media, or the url returned by upload_media_file, upload_media_base64 or upload_media_from_url)");
 const order = z.number().int().min(0).max(100_000);
 
 export const toSlug = (str: string) =>

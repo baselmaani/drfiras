@@ -13,7 +13,12 @@ const TYPES: Record<string, string> = {
   "image/avif": "avif",
   "image/gif": "gif",
 };
+/** Types the direct upload tools accept. */
+export const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"] as const;
+export type UploadType = (typeof UPLOAD_TYPES)[number];
 const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_PIXELS = 50_000_000;
+const TOO_LARGE = "The image is larger than 10 MB.";
 const MAX_REDIRECTS = 3;
 
 /** True for loopback, private, link-local, CGNAT, multicast and other non-public addresses. */
@@ -84,7 +89,7 @@ async function fetchPublic(raw: string): Promise<Response> {
 
 async function readCapped(res: Response): Promise<Buffer> {
   const declared = Number(res.headers.get("content-length") ?? 0);
-  if (declared > MAX_BYTES) throw new ToolError("The image is larger than 10 MB.");
+  if (declared > MAX_BYTES) throw new ToolError(TOO_LARGE);
   const reader = res.body?.getReader();
   if (!reader) throw new ToolError("Empty response.");
   const chunks: Uint8Array[] = [];
@@ -95,7 +100,7 @@ async function readCapped(res: Response): Promise<Buffer> {
     total += value.byteLength;
     if (total > MAX_BYTES) {
       await reader.cancel();
-      throw new ToolError("The image is larger than 10 MB.");
+      throw new ToolError(TOO_LARGE);
     }
     chunks.push(value);
   }
@@ -117,25 +122,125 @@ async function assertFolder(folderId: number | null | undefined) {
   return folderId;
 }
 
+function assertStorage() {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) throw new ToolError("Image storage (Vercel Blob) is not configured on this deployment.");
+}
+
+/** Saves checked image bytes to Vercel Blob and adds the media-library record. Never touches a page. */
+async function storeImage(actor: Actor, image: { bytes: Buffer; type: string; name: string; folderId: number | null }) {
+  const { bytes, type, folderId } = image;
+  const name = `${slugName(image.name)}.${TYPES[type]}`;
+  const blob = await put(name, bytes, { access: "public", contentType: type, addRandomSuffix: true });
+  let file;
+  try {
+    file = await db.mediaFile.create({ data: { url: blob.url, name, size: bytes.length, mimeType: type, folderId } });
+  } catch (error) {
+    // Without a record nobody could find or delete the file, so don't leave it in storage.
+    await del(blob.url).catch(() => {});
+    throw error;
+  }
+  await auditMediaChange(actor, null, file as unknown as Row);
+  return file;
+}
+
+/** The image type according to the file's first bytes, whatever its name or declared type says. */
+function sniffType(bytes: Buffer): UploadType | null {
+  const ascii = (from: number, to: number) => bytes.toString("latin1", from, to);
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (ascii(0, 8) === "\x89PNG\r\n\x1a\n") return "image/png";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  if (ascii(4, 8) === "ftyp" && ["avif", "avis"].includes(ascii(8, 12))) return "image/avif";
+  return null;
+}
+
+/** Returns the real type of an image after decoding all of it, so damaged or cut-off files are refused. */
+async function inspectImage(bytes: Buffer): Promise<UploadType> {
+  const type = sniffType(bytes);
+  if (!type) throw new ToolError("That file is not a JPEG, PNG, WebP or AVIF image.");
+  // Loaded on demand so a problem with the native library can't break the other tools.
+  const { default: sharp } = await import("sharp");
+  let pixels: number;
+  try {
+    const { width, height } = await sharp(bytes, { limitInputPixels: false }).metadata();
+    pixels = width * height;
+    if (pixels <= MAX_PIXELS) await sharp(bytes, { limitInputPixels: MAX_PIXELS }).stats();
+  } catch {
+    throw new ToolError("The image is damaged or incomplete. Send the whole file again.");
+  }
+  if (pixels > MAX_PIXELS) throw new ToolError("The image has too many pixels (the limit is 50 megapixels).");
+  return type;
+}
+
+/** Decodes raw base64 or a base64 data URL strictly: anything but clean, canonical base64 is refused. */
+function decodeBase64Image(input: string, mimeType: UploadType): Buffer {
+  let encoded = input.trim();
+  if (/^data:/i.test(encoded)) {
+    const comma = encoded.indexOf(",");
+    const header = /^data:([a-z0-9.+/-]+);base64$/i.exec(comma > 0 && comma < 100 ? encoded.slice(0, comma) : "");
+    if (!header) throw new ToolError("The data URL must look like data:image/png;base64,…");
+    if (header[1].toLowerCase() !== mimeType) throw new ToolError("The data URL's type doesn't match mimeType.");
+    encoded = encoded.slice(comma + 1);
+  }
+  if (!encoded) throw new ToolError("base64 is empty.");
+  // Checked on the text first, so an oversized image is never decoded.
+  const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+  if (Math.floor((encoded.length * 3) / 4) - padding > MAX_BYTES) throw new ToolError(TOO_LARGE);
+  const bytes = Buffer.from(encoded, "base64");
+  // Node skips invalid characters silently; encoding again shows whether anything was skipped.
+  if (bytes.toString("base64") !== encoded)
+    throw new ToolError("base64 is not valid: use standard base64 with padding and no spaces or line breaks.");
+  return bytes;
+}
+
+const uploaded = (file: { id: number; url: string; name: string; mimeType: string; size: number; folderId: number | null }) => ({
+  id: file.id,
+  url: file.url,
+  name: file.name,
+  mimeType: file.mimeType,
+  size: file.size,
+  folderId: file.folderId,
+  note: "Saved to the media library only; it is not on any page yet. To use it, pass url to update_content, e.g. a service's heroImage and ogImage.",
+});
+
+/** Adds an image sent as base64 text. */
+export async function uploadFromBase64(
+  actor: Actor,
+  input: { name: string; mimeType: UploadType; base64: string; folderId?: number | null }
+) {
+  assertStorage();
+  const bytes = decodeBase64Image(input.base64, input.mimeType);
+  const type = await inspectImage(bytes);
+  if (type !== input.mimeType) throw new ToolError(`The image is really ${type}, not ${input.mimeType}. Send the matching mimeType.`);
+  const folderId = await assertFolder(input.folderId);
+  return uploaded(await storeImage(actor, { bytes, type, name: input.name, folderId }));
+}
+
+/** Adds a file attached in ChatGPT, which passes a temporary download link instead of the bytes. */
+export async function uploadFromFile(
+  actor: Actor,
+  input: { file: { download_url: string; file_name?: string }; name?: string; folderId?: number | null }
+) {
+  assertStorage();
+  const folderId = await assertFolder(input.folderId);
+  const bytes = await readCapped(await fetchPublic(input.file.download_url));
+  // The link's content type is often generic, so the type comes from the file itself.
+  const type = await inspectImage(bytes);
+  return uploaded(await storeImage(actor, { bytes, type, name: input.name || input.file.file_name || "image", folderId }));
+}
+
 /**
  * Copies an image from a public URL into the site's storage (Vercel Blob) and adds it to the
  * media library. Hot-linked images break when the source changes, so they are always copied.
  */
 export async function uploadFromUrl(actor: Actor, input: { url: string; name?: string; folderId?: number | null }) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) throw new ToolError("Image storage (Vercel Blob) is not configured on this deployment.");
+  assertStorage();
   const folderId = await assertFolder(input.folderId);
   const res = await fetchPublic(input.url);
   const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-  const ext = TYPES[type];
-  if (!ext) throw new ToolError("Only JPEG, PNG, WebP, AVIF or GIF images can be added.");
+  if (!TYPES[type]) throw new ToolError("Only JPEG, PNG, WebP, AVIF or GIF images can be added.");
   const bytes = await readCapped(res);
-  const base = slugName(input.name || new URL(input.url).pathname.split("/").pop() || "image");
-  const blob = await put(`${base}.${ext}`, bytes, { access: "public", contentType: type, addRandomSuffix: true });
-  const file = await db.mediaFile.create({
-    data: { url: blob.url, name: `${base}.${ext}`, size: bytes.length, mimeType: type, folderId },
-  });
-  await auditMediaChange(actor, null, file as unknown as Row);
-  return file;
+  const name = input.name || new URL(input.url).pathname.split("/").pop() || "image";
+  return storeImage(actor, { bytes, type, name, folderId });
 }
 
 export async function listMedia(opts: { folderId?: number | null; query?: string; limit: number; offset: number }) {
