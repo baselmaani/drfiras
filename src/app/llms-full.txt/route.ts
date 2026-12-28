@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { SITE_URL, GOOGLE_MAPS_CID } from "@/lib/constants";
+import { SITE_URL, GOOGLE_MAPS_CID, GOOGLE_BUSINESS_NAME, OPENING_HOURS_TEXT } from "@/lib/constants";
 import { getLiveGoogleReviews } from "@/lib/googlePlaces";
 import { getServicePrices } from "@/lib/prices";
 import { LIVE_POSTS } from "@/lib/posts";
@@ -60,33 +60,42 @@ export async function GET() {
 
   // ── Clinic ──────────────────────────────────────────────────────────────────
   lines.push("## Clinic Identity");
-  lines.push(`- Name: Dr. Firas | Composite Bonding - Dubai`);
+  lines.push(`- Name: ${GOOGLE_BUSINESS_NAME}`);
   lines.push(`- Practitioner: ${doctorName}`);
   lines.push(`- Role: ${specialty}`);
   if (address)  lines.push(`- Address: ${address}, United Arab Emirates`);
   if (phone)    lines.push(`- Phone: ${phone}`);
   if (email)    lines.push(`- Email: ${email}`);
   if (settings.whatsapp) lines.push(`- WhatsApp: ${settings.whatsapp}`);
-  lines.push(`- Hours: Tuesday–Sunday, 11:00–20:00 (closed Monday)`);
+  lines.push(`- Hours: ${OPENING_HOURS_TEXT}`);
   if (GOOGLE_MAPS_CID) lines.push(`- Google Maps: https://maps.google.com/?cid=${GOOGLE_MAPS_CID}`);
   if (reviewRating && reviewCount)
     lines.push(`- Google rating: ${reviewRating}/5 (${reviewCount} reviews)`);
   lines.push("");
 
   // ── E-E-A-T Credentials ──────────────────────────────────────────────────────
-  lines.push("## Credentials & Expertise");
-  lines.push(`- BDS (Honours) — Bachelor of Dental Surgery with Honours`);
-  lines.push(`- MSc Cosmetic Dentistry — Master of Science in Cosmetic Dentistry`);
-  lines.push(`- Licensed by the Dubai Health Authority (DHA)`);
-  lines.push(`- Certified Invisalign Provider — accredited by Align Technology`);
-  lines.push(`- Advanced Composite Bonding Certification`);
-  lines.push(`- Member of the British Dental Association (BDA)`);
-  if (settings.heroStatNumber) lines.push(`- ${settings.heroStatNumber} smile transformations completed`);
-  if (settings.aboutStat2Number && settings.aboutStat2Label)
-    lines.push(`- ${settings.aboutStat2Number} ${settings.aboutStat2Label}`);
-  lines.push(`- Specialises in minimally invasive cosmetic dentistry — no unnecessary drilling`);
-  lines.push(`- Fluent in English and Arabic`);
-  lines.push("");
+  // Only what is filled in on Dashboard → Settings. Credentials are never
+  // written here by hand: an AI engine repeats whatever this file states.
+  const credentials = [
+    settings.doctorQualifications,
+    settings.doctorLicense && `Dubai Health Authority licence ${settings.doctorLicense}`,
+  ].filter(Boolean);
+  if (credentials.length > 0) {
+    lines.push("## Credentials & Expertise");
+    for (const c of credentials) lines.push(`- ${c}`);
+    lines.push("");
+  }
+
+  // Figures from the dashboard (the same ones the site displays)
+  const stats = [
+    settings.heroStatNumber && `${settings.heroStatNumber} smile transformations completed`,
+    settings.aboutStat2Number && settings.aboutStat2Label && `${settings.aboutStat2Number} ${settings.aboutStat2Label}`,
+  ].filter(Boolean);
+  if (stats.length > 0) {
+    lines.push("## Key Stats");
+    for (const stat of stats) lines.push(`- ${stat}`);
+    lines.push("");
+  }
 
   // ── About ───────────────────────────────────────────────────────────────────
   lines.push("## About");

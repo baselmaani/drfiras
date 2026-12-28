@@ -47,7 +47,7 @@ export default async function Hero() {
 
           {/* Eyebrow + heading share one <h1> so the keyword-bearing eyebrow
               ("Composite Bonding Specialist in Dubai") is part of the heading. */}
-          <h1 data-speakable className="mb-7">
+          <h1 className="mb-7">
             {s.heroEyebrow && (
               <span
                 className="block mb-7 text-[#c9a84c] text-[14px] font-semibold uppercase tracking-[0.3em]"
@@ -66,7 +66,7 @@ export default async function Hero() {
           </h1>
 
           {/* Subparagraph */}
-          <p data-speakable className="text-[15px] md:text-base text-white/50 leading-[1.8] mb-10 max-w-md">
+          <p className="text-[15px] md:text-base text-white/50 leading-[1.8] mb-10 max-w-md">
             {s.heroBody}
           </p>
 

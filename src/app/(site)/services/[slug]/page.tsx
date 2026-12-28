@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SITE_URL, withBrand } from "@/lib/constants";
-import { ServiceJsonLd, FAQJsonLd } from "@/components/JsonLd";
+import { JsonLd } from "@/components/JsonLd";
+import { serviceGraph } from "@/lib/schema/pages";
 import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
@@ -102,14 +103,16 @@ export default async function ServicePage({
   return (
     <>
       <Navbar />
-      <ServiceJsonLd
-        name={service.title}
-        description={service.description}
-        url={`${SITE_URL}/services/${service.slug}`}
-        image={service.heroImage ?? service.ogImage ?? undefined}
-        updatedAt={service.updatedAt}
+      <JsonLd
+        graph={serviceGraph({
+          service,
+          pageTitle: withBrand(service.metaTitle ?? service.title),
+          heading,
+          image: service.heroImage ?? service.ogImage,
+          price,
+          faqs: faqItems,
+        })}
       />
-      {faqItems.length > 0 && <FAQJsonLd items={faqItems} />}
 
       {/* Hero */}
       <section className="relative bg-[#0d0d0d] pt-[68px] overflow-hidden">
@@ -146,17 +149,16 @@ export default async function ServicePage({
                 </div>
               )}
               <h1
-                data-speakable
                 className="text-4xl md:text-5xl lg:text-[3.5rem] font-bold text-white mb-5 leading-[1.1]"
                 style={{ fontFamily: "var(--font-playfair)" }}
               >
                 {heading}
               </h1>
-              <p data-speakable className={`text-base md:text-lg text-white/55 leading-relaxed max-w-lg ${price ? "mb-5" : "mb-10"}`}>
+              <p className={`text-base md:text-lg text-white/55 leading-relaxed max-w-lg ${price ? "mb-5" : "mb-10"}`}>
                 {service.description}
               </p>
               {price && (
-                <p data-speakable className="text-[15px] text-white/70 mb-10">
+                <p className="text-[15px] text-white/70 mb-10">
                   <span className="text-[#c9a84c] font-semibold">{price.label}</span>
                 </p>
               )}
