@@ -6,6 +6,8 @@ import { getSettings, DEFAULT_SETTINGS } from "@/lib/settings";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import Navbar from "@/components/Navbar";
 import GalleryGrid from "./GalleryGrid";
+import { JsonLd } from "@/components/JsonLd";
+import { galleryGraph } from "@/lib/schema/pages";
 
 export async function generateMetadata(): Promise<Metadata> {
   const raw = await getSettings();
@@ -74,6 +76,14 @@ export default async function GalleryPage() {
 
   return (
     <>
+      <JsonLd
+        graph={galleryGraph({
+          title: `Gallery | ${s.doctorName}`,
+          // The intro shown under the page heading
+          description: `Real results from real patients of ${s.doctorName} — browse by treatment to see what's possible for your smile.`,
+          items,
+        })}
+      />
       <Navbar />
 
       {/* Hero */}

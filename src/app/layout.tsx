@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import { Playfair_Display, Inter } from "next/font/google";
 import { GTMScript } from "@/components/GTMScript";
 import "./globals.css";
-import { DentistJsonLd } from "@/components/JsonLd";
 import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, SITE_LOCALE, GEO_LAT, GEO_LNG, GEO_REGION, GEO_PLACENAME } from "@/lib/constants";
 import { getSettings, DEFAULT_SETTINGS } from "@/lib/settings";
-import { db } from "@/lib/db";
-import { getServicePrices } from "@/lib/prices";
 import { iconUrl } from "@/lib/html";
 
 const playfair = Playfair_Display({
@@ -85,14 +82,6 @@ export default async function RootLayout({
 }>) {
   const raw = await getSettings();
   const s = { ...DEFAULT_SETTINGS, ...raw };
-  const [services, prices] = await Promise.all([
-    db.service.findMany({
-      where: { published: true },
-      orderBy: { order: "asc" },
-      select: { title: true, slug: true },
-    }),
-    getServicePrices(),
-  ]);
   return (
     <html lang="en-AE">
       <head>
@@ -124,23 +113,6 @@ export default async function RootLayout({
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
-        <DentistJsonLd
-          doctorName={s.doctorName}
-          specialty={s.specialty}
-          phone={s.phone}
-          email={s.email}
-          address={s.address}
-          instagram={s.instagram}
-          tiktok={s.tiktok}
-          googleBusinessUrl={s.googleBusinessUrl}
-          image={s.doctorPhotoUrl || s.heroImageUrl || undefined}
-          logo={s.logoUrl || undefined}
-          doctorPhoto={s.doctorPhotoUrl || s.heroImageUrl}
-          doctorBio={s.doctorBio || s.heroBody}
-          qualifications={s.doctorQualifications}
-          license={s.doctorLicense}
-          services={services.map((svc) => ({ name: svc.title, slug: svc.slug, price: prices.get(svc.title.trim().toLowerCase()) }))}
-        />
         {children}
       </body>
     </html>

@@ -15,6 +15,15 @@ export const GOOGLE_MAPS_CID = "13874945196486405235";
 // Must match the Google Business Profile listing name exactly (NAP consistency)
 export const GOOGLE_BUSINESS_NAME = "Dr. Firas | Composite Bonding - Dubai";
 
+// Opening hours for structured data and the llms.txt files. Keep in step with
+// the footer text (Dashboard → Footer) and the Google Business Profile.
+export const OPENING_HOURS = {
+  days: ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+  opens: "11:00",
+  closes: "20:00",
+} as const;
+export const OPENING_HOURS_TEXT = "Tuesday–Sunday, 11:00–20:00 (closed Monday)";
+
 // Appends the brand to a page title. Titles entered in the dashboard often
 // already end with a full or partial brand ("| Dr. Firas"), which is stripped
 // first so it never doubles. Long titles skip the brand so the keyword isn't

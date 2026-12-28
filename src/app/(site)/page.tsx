@@ -11,7 +11,8 @@ import BeforeAfter from "@/components/BeforeAfter";
 import GoogleReviews from "@/components/GoogleReviews";
 import ContactSection from "@/components/ContactSection";
 import FAQSection from "@/components/FAQSection";
-import { FAQJsonLd, HomepageJsonLd } from "@/components/JsonLd";
+import { JsonLd } from "@/components/JsonLd";
+import { homeGraph } from "@/lib/schema/pages";
 
 export async function generateMetadata(): Promise<Metadata> {
   const raw = await getSettings();
@@ -46,10 +47,17 @@ export default async function Home() {
   if (s.faqItems) {
     try { faqItems = JSON.parse(s.faqItems); } catch { /* keep empty */ }
   }
+  const title = s.seoHomeTitle || `${s.doctorName} | Composite Bonding & Cosmetic Dentist Dubai`;
   return (
     <>
-      <HomepageJsonLd description={s.heroBody} />
-      <FAQJsonLd items={faqItems} />
+      <JsonLd
+        graph={homeGraph({
+          title,
+          description: s.heroBody,
+          faqs: faqItems,
+          hasPhoto: Boolean(s.doctorPhotoUrl || s.heroImageUrl),
+        })}
+      />
       <Navbar />
       <Hero />
       <ServicesGrid />

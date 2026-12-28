@@ -10,7 +10,8 @@ import Navbar from "@/components/Navbar";
 import BeforeAfter from "@/components/BeforeAfter";
 import ContactSection from "@/components/ContactSection";
 import FAQ from "@/components/FAQ";
-import { BlogListingJsonLd } from "@/components/JsonLd";
+import { JsonLd } from "@/components/JsonLd";
+import { blogListingGraph } from "@/lib/schema/pages";
 import { LIVE_POSTS } from "@/lib/posts";
 import { usableImage } from "@/lib/html";
 
@@ -66,7 +67,7 @@ export default async function BlogPage() {
 
   return (
     <>
-      <BlogListingJsonLd name={title} description={description} />
+      <JsonLd graph={blogListingGraph({ title: withBrand(title), description, faqs: blogFaqItems, posts })} />
       <Navbar />
 
       <main className="bg-[#0d0d0d] min-h-screen">

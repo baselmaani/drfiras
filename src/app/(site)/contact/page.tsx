@@ -7,7 +7,8 @@ import Navbar from "@/components/Navbar";
 import ContactForm from "@/components/ContactForm";
 import FAQ from "@/components/FAQ";
 import GoogleReviews from "@/components/GoogleReviews";
-import { ContactPageJsonLd } from "@/components/JsonLd";
+import { JsonLd } from "@/components/JsonLd";
+import { contactGraph } from "@/lib/schema/pages";
 
 export async function generateMetadata(): Promise<Metadata> {
   const raw = await getSettings();
@@ -39,7 +40,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ContactPage() {
   const raw = await getSettings();
   const s = { ...DEFAULT_SETTINGS, ...raw };
-  const title = s.seoContactTitle || `Contact ${s.doctorName} | Cosmetic Dentist Dubai`;
+  // Same title the browser tab shows (see generateMetadata above)
+  const title = withBrand(s.seoContactTitle || `Book a Consultation`);
   const description = s.seoContactDesc || `Book a consultation with ${s.doctorName}, cosmetic dentist in Dubai.`;
 
   const mapUrl = s.mapUrl || "";
@@ -55,7 +57,7 @@ export default async function ContactPage() {
 
   return (
     <>
-      <ContactPageJsonLd name={title} description={description} />
+      <JsonLd graph={contactGraph({ title, description, faqs: contactFaqItems })} />
       <Navbar />
 
       {/* Hero */}

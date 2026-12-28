@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SITE_NAME, SITE_URL, withBrand } from "@/lib/constants";
-import { ArticleJsonLd, FAQJsonLd } from "@/components/JsonLd";
+import { JsonLd } from "@/components/JsonLd";
+import { blogPostGraph } from "@/lib/schema/pages";
 import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
@@ -98,22 +99,27 @@ export default async function BlogPostPage({
     const url = `/blog/${p.slug}`;
     if (!internalLinks.some((l) => l.url === url)) internalLinks.push({ anchor: p.title, url });
   }
+  // The treatment page this post supports, named as that page names itself,
+  // so the post's schema is "about" the same service node.
+  const topicSlug = service?.url.replace("/services/", "");
+  const topic = topicSlug
+    ? await db.service.findFirst({ where: { slug: topicSlug, published: true }, select: { title: true, slug: true } })
+    : null;
   const formatDate = (d: Date) =>
     new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
   return (
     <div className="bg-[#0d0d0d] min-h-screen">
       <Navbar />
-      <ArticleJsonLd
-        title={post.title}
-        description={post.excerpt ?? undefined}
-        url={`${SITE_URL}/blog/${post.slug}`}
-        image={shareImage}
-        publishedAt={post.publishedAt}
-        updatedAt={post.updatedAt}
-        reviewedAt={post.reviewedAt}
+      <JsonLd
+        graph={blogPostGraph({
+          post,
+          pageTitle: withBrand(post.metaTitle ?? post.title),
+          image: shareImage,
+          topic,
+          faqs: faqItems,
+        })}
       />
-      {faqItems.length > 0 && <FAQJsonLd items={faqItems} />}
 
       {/* Hero — two-column: image | title */}
       <section className="pt-28 pb-12 border-b border-white/[0.06]">
@@ -128,14 +134,13 @@ export default async function BlogPostPage({
                 </time>
               )}
               <h1
-                data-speakable
                 className="text-4xl md:text-5xl font-bold text-white leading-tight mb-5"
                 style={{ fontFamily: "var(--font-playfair)" }}
               >
                 {post.title}
               </h1>
               {post.excerpt && (
-                <p data-speakable className="text-lg text-white/55 leading-relaxed">{post.excerpt}</p>
+                <p className="text-lg text-white/55 leading-relaxed">{post.excerpt}</p>
               )}
               <p className="mt-6 text-sm text-white/60">
                 Written by{" "}

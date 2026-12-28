@@ -7,7 +7,8 @@ import { getSettings, DEFAULT_SETTINGS } from "@/lib/settings";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import Navbar from "@/components/Navbar";
 import BeforeAfter from "@/components/BeforeAfter";
-import { SpeakableJsonLd } from "@/components/JsonLd";
+import { JsonLd } from "@/components/JsonLd";
+import { aboutGraph } from "@/lib/schema/pages";
 import FAQ from "@/components/FAQ";
 import GoogleReviews from "@/components/GoogleReviews";
 
@@ -58,7 +59,13 @@ export default async function AboutPage() {
 
   return (
     <>
-      <SpeakableJsonLd url={`${SITE_URL}/about`} cssSelector={["h1", "h2", "[data-speakable]"]} />
+      <JsonLd
+        graph={aboutGraph({
+          title: s.seoAboutTitle || `About ${s.doctorName} | ${s.specialty}, Dubai`,
+          description: s.seoAboutDesc || s.aboutPara1,
+          faqs: aboutFaqItems,
+        })}
+      />
       <Navbar />
 
       {/* Hero */}

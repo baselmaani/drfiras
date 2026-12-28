@@ -8,7 +8,9 @@ import ContactSection from "@/components/ContactSection";
 import ServicesGrid from "@/components/ServicesGrid";
 import BeforeAfter from "@/components/BeforeAfter";
 import FAQ from "@/components/FAQ";
-import { ServicesListingJsonLd } from "@/components/JsonLd";
+import { JsonLd } from "@/components/JsonLd";
+import { servicesListingGraph } from "@/lib/schema/pages";
+import { db } from "@/lib/db";
 
 export async function generateMetadata(): Promise<Metadata> {
   const raw = await getSettings();
@@ -48,9 +50,17 @@ export default async function ServicesPage() {
     try { servicesFaqItems = JSON.parse(s.servicesFaqItems); } catch { /* keep empty */ }
   }
 
+  const services = await db.service.findMany({
+    where: { published: true },
+    orderBy: { order: "asc" },
+    select: { title: true, slug: true },
+  });
+
   return (
     <>
-      <ServicesListingJsonLd name={title} description={description} />
+      <JsonLd
+        graph={servicesListingGraph({ title: withBrand(title), description, faqs: servicesFaqItems, services })}
+      />
       <Navbar />
       <main className="bg-[#0d0d0d] min-h-screen pt-[68px]">
         {/* Header */}
